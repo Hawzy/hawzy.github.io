@@ -392,6 +392,57 @@ p, li, blockquote {
     box-shadow: 0 2px 6px rgba(28, 25, 23, 0.04);
     text-wrap: pretty;
   }
+
+  .recipe-table-wrapper {
+    overflow-x: auto;
+    max-inline-size: 100%;
+    margin: 1rem 0 1.25rem 0;
+    border: 1px solid var(--rc-border, #E6E1DA);
+    border-radius: 10px;
+    background-color: var(--rc-card, #FFFFFF);
+    container-type: inline-size;
+
+    &:focus-visible {
+      outline: 2px solid #C84B31;
+      outline-offset: 2px;
+    }
+
+    table {
+      display: table !important;
+      width: 100%;
+      min-width: 580px;
+      margin: 0 !important;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    thead th {
+      background-color: var(--rc-soft, #FAF7F2);
+      color: var(--rc-ink, #1C1917);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 2px solid var(--rc-border, #E6E1DA);
+      text-align: left;
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--rc-border, #E6E1DA);
+      vertical-align: top;
+      overflow-wrap: break-word;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -496,9 +547,9 @@ p, li, blockquote {
 
 // Structured 4-Column Metadata Grid
 .recipe-card__meta-grid {
-  flex: 1 1 540px;
+  flex: 1 1 560px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, minmax(88px, auto)) minmax(220px, 1fr);
   background-color: var(--rc-soft, #FAF7F2);
   border: 1px solid var(--rc-border, #E6E1DA);
   border-radius: 10px;
@@ -511,7 +562,7 @@ p, li, blockquote {
 }
 
 .recipe-card__meta-item {
-  padding: 0.65rem 0.95rem;
+  padding: 0.65rem 0.85rem;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -546,11 +597,16 @@ p, li, blockquote {
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--rc-ink, #1C1917);
+
+  @media (min-width: 721px) {
+    white-space: nowrap;
+  }
 }
 
 .recipe-card__calories {
   color: var(--rc-text, #57534E);
   font-weight: 500;
+  white-space: nowrap;
 }
 
 // Recipe Body Columns (Ingredients + Instructions)
@@ -1023,17 +1079,47 @@ p, li, blockquote {
   box-shadow: 0 24px 64px rgba(28, 25, 23, 0.42);
   overflow: hidden;
 
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &:modal {
+    overscroll-behavior: contain;
+  }
+
   &::backdrop {
     background-color: rgba(28, 25, 23, 0.72);
     backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 }
 
+.engineer-grid-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.25rem 0.35rem 0.6rem 0.35rem;
+  border-bottom: 1px solid var(--rc-border, #E6E1DA);
+  margin-bottom: 0.5rem;
+  flex-shrink: 0;
+}
+
+.engineer-grid-dialog__title {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--rc-ink, #1C1917);
+}
+
 .engineer-grid-dialog__close-form {
-  position: absolute;
-  top: 0.65rem;
-  right: 0.65rem;
-  z-index: 10;
+  flex-shrink: 0;
   margin: 0 !important;
   padding: 0 !important;
   background: transparent !important;
@@ -1065,8 +1151,9 @@ p, li, blockquote {
 }
 
 .engineer-grid-dialog__canvas {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
-  max-height: calc(94vh - 1rem);
 
   .engineer-subgrid + .engineer-subgrid {
     margin-top: 1.5rem;
@@ -1110,6 +1197,7 @@ p, li, blockquote {
   .greedy-nav,
   .recipe-top-actions,
   .recipe-narrative-body,
+  .page__title,
   .page__taxonomy,
   .page__date,
   .pagination,
@@ -1221,6 +1309,11 @@ p, li, blockquote {
     border-top: 1px solid #000000 !important;
     page-break-inside: avoid;
     break-inside: avoid;
+  }
+
+  .engineer-legend-chip {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .engineer-grid-wrapper {

@@ -189,24 +189,27 @@
             <span class="engineer-legend-chip engineer-legend-chip--heat">Heat / Sear / Simmer</span>
             <span class="engineer-legend-chip engineer-legend-chip--finish">Assemble &amp; Serve</span>
           </div>
-          <button type="button" class="recipe-btn recipe-btn--outline engineer-grid-expand-btn" onclick="openEngineerGridModal()" aria-haspopup="dialog" aria-controls="engineer-grid-dialog">
+          <button type="button" class="recipe-btn recipe-btn--outline engineer-grid-expand-btn" data-grid-zoom-open onclick="openEngineerGridModal()" aria-haspopup="dialog" aria-controls="engineer-grid-dialog">
             <span aria-hidden="true">&#10530;</span> Expand Fullscreen
           </button>
         </div>
       </div>
 
-      <div class="engineer-grid-wrapper" tabindex="0" role="region" aria-labelledby="engineer-grid-title" onclick="openEngineerGridModal()" title="Click to expand fullscreen landscape view">
+      <div class="engineer-grid-wrapper" tabindex="0" role="region" aria-labelledby="engineer-grid-title" onclick="openEngineerGridModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEngineerGridModal();}" title="Click to expand fullscreen landscape view">
         {{ page.engineer_grid_html }}
       </div>
     </div>
 
     <!-- Chromeless Landscape Lightbox Dialog for Cooking for Engineers Block Grid -->
-    <dialog id="engineer-grid-dialog" class="engineer-grid-dialog" closedby="any" aria-label="{{ page.title | escape }} - Recipe Block Grid">
-      <form method="dialog" class="engineer-grid-dialog__close-form">
-        <button type="submit" class="engineer-grid-close-pill" aria-label="Close fullscreen block grid" title="Close (Esc)">
-          &#10005;
-        </button>
-      </form>
+    <dialog id="engineer-grid-dialog" class="engineer-grid-dialog" closedby="any" aria-labelledby="engineer-grid-dialog-heading">
+      <header class="engineer-grid-dialog__header">
+        <h1 id="engineer-grid-dialog-heading" class="engineer-grid-dialog__title">{{ page.title }} &mdash; Recipe Block Grid</h1>
+        <form method="dialog" class="engineer-grid-dialog__close-form">
+          <button type="submit" class="engineer-grid-close-pill" autofocus aria-label="Close fullscreen block grid" title="Close (Esc)">
+            &#10005;
+          </button>
+        </form>
+      </header>
       <div class="engineer-grid-dialog__canvas" tabindex="0">
         {{ page.engineer_grid_html }}
       </div>
@@ -227,7 +230,12 @@
           </li>
         {% endfor %}
       </ul>
-      <p class="recipe-print-credit">Sources ({{ page.sources.size }}): {{ page.sources | map: "title" | join: "; " }}</p>
+      {% if page.sources.size > 3 %}
+        {% assign extra_sources = page.sources.size | minus: 3 %}
+        <p class="recipe-print-credit">Sources ({{ page.sources.size }}): {{ page.sources | map: "title" | slice: 0, 3 | join: "; " }}; +{{ extra_sources }} more at {{ site.url }}{{ page.url }}</p>
+      {% else %}
+        <p class="recipe-print-credit">Sources ({{ page.sources.size }}): {{ page.sources | map: "title" | join: "; " }}</p>
+      {% endif %}
     {% else %}
       <p class="recipe-card__sources-summary">Research synthesis &mdash; source citations backfilling</p>
       <p class="recipe-print-credit">Source: Research synthesis</p>
@@ -365,17 +373,24 @@
 
   var gridDialog = document.getElementById('engineer-grid-dialog');
   if (gridDialog && !('closedBy' in HTMLDialogElement.prototype)) {
-    gridDialog.addEventListener('click', function(event) {
-      if (event.target !== gridDialog) return;
+    var isOutsideDialog = function(event) {
       var rect = gridDialog.getBoundingClientRect();
-      var isDialogContent = (
-        rect.top <= event.clientY &&
-        event.clientY <= rect.top + rect.height &&
-        rect.left <= event.clientX &&
-        event.clientX <= rect.left + rect.width
+      return (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
       );
-      if (isDialogContent) return;
-      gridDialog.close();
+    };
+    var pressedOutside = false;
+    gridDialog.addEventListener('pointerdown', function(event) {
+      pressedOutside = isOutsideDialog(event);
+    });
+    gridDialog.addEventListener('pointerup', function(event) {
+      if (pressedOutside && isOutsideDialog(event)) {
+        gridDialog.close();
+      }
+      pressedOutside = false;
     });
   }
 })();
