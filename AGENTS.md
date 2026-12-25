@@ -54,5 +54,4 @@ python -m unittest discover -s tests -v
 ## 3. Safety Invariants
 
 > [!CAUTION]
-> **Git Safety Invariant**: Autonomous agents must **NEVER** push commits to a remote git repository (`git push`).
-> All git actions (commits, branches, stashes) must remain strictly local. Only human users or authorized CI/CD deployment pipelines may push upstream.
+> **Git Safety Invariant**: Do not push to remotes unprompted; agents **MAY** push commits upstream (`git push` or via `gh` CLI) when explicitly requested by the user (never force-push unless explicitly asked).
