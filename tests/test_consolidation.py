@@ -6,16 +6,30 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from _skills_paths import resolve_skills_root
+
 # Add the script directory to sys.path
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR = REPO_ROOT / ".agents" / "skills" / "weekly-grocery-order" / "scripts"
-if str(SCRIPTS_DIR) not in sys.path:
+_SKILLS_ROOT = resolve_skills_root(required=False)
+SCRIPTS_DIR = (
+    _SKILLS_ROOT / "weekly-grocery-order" / "scripts"
+    if _SKILLS_ROOT is not None
+    else None
+)
+if SCRIPTS_DIR is not None and str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-import consolidate_menu
+consolidate_menu = None
+if SCRIPTS_DIR is not None and (SCRIPTS_DIR / "consolidate_menu.py").is_file():
+    import consolidate_menu
 
 
 class TestGroceryConsolidation(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if consolidate_menu is None:
+            raise unittest.SkipTest("Global agy-config skills not found; set AGY_SKILLS_DIR")
+
     def setUp(self):
         self.sample_menu = {
             "week_of": "2026-10-25",

@@ -5,9 +5,15 @@ import sys
 import tempfile
 import unittest
 
+from _skills_paths import resolve_skills_root
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PANEL_SCRIPTS = REPO_ROOT / ".agents" / "skills" / "recipe-review-panel" / "scripts"
-LEGACY_SCRIPTS = REPO_ROOT / ".agents" / "skills" / "recipe-reviewer" / "scripts"
+_SKILLS_ROOT = resolve_skills_root(required=False)
+PANEL_SCRIPTS = (
+    _SKILLS_ROOT / "recipe-review-panel" / "scripts"
+    if _SKILLS_ROOT is not None
+    else None
+)
 
 
 def _load_module(name: str, path: Path):
@@ -29,11 +35,10 @@ def _load_module(name: str, path: Path):
 class TestProvenanceAndStatusAudit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if PANEL_SCRIPTS is None:
+            raise unittest.SkipTest("Global agy-config skills not found; set AGY_SKILLS_DIR")
         cls.panel_audit = _load_module(
             "panel_audit_recipes", PANEL_SCRIPTS / "audit_recipes.py"
-        )
-        cls.legacy_audit = _load_module(
-            "legacy_audit_recipes", LEGACY_SCRIPTS / "audit_recipes.py"
         )
 
     def test_parse_frontmatter_sources_and_review_mapping(self):
@@ -157,17 +162,12 @@ class TestProvenanceAndStatusAudit(unittest.TestCase):
             any("http" in e.lower() or "url" in e.lower() for e in errs_bad_url)
         )
 
-    def test_legacy_shim_resolves_to_panel_auditor(self):
-        self.assertIs(self.legacy_audit.audit_file, self.panel_audit.audit_file)
-        self.assertIs(
-            self.legacy_audit.validate_provenance_and_status,
-            self.panel_audit.validate_provenance_and_status,
-        )
-
 
 class TestReviewReportEngine(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if PANEL_SCRIPTS is None:
+            raise unittest.SkipTest("Global agy-config skills not found; set AGY_SKILLS_DIR")
         cls.review_report = _load_module(
             "review_report", PANEL_SCRIPTS / "review_report.py"
         )
@@ -361,7 +361,7 @@ class TestReviewReportEngine(unittest.TestCase):
 
 
 class TestSkillPackageIntegrity(unittest.TestCase):
-    SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
+    SKILLS_DIR = _SKILLS_ROOT
     NEW_SKILLS = [
         "recipe-research",
         "recipe-intake",
@@ -371,6 +371,11 @@ class TestSkillPackageIntegrity(unittest.TestCase):
         "recipe-test-log",
         "recipe-pipeline",
     ]
+
+    @classmethod
+    def setUpClass(cls):
+        if cls.SKILLS_DIR is None:
+            raise unittest.SkipTest("Global agy-config skills not found; set AGY_SKILLS_DIR")
 
     @staticmethod
     def _parse_skill_frontmatter(text: str):
@@ -387,7 +392,8 @@ class TestSkillPackageIntegrity(unittest.TestCase):
         return None
 
     def test_all_pipeline_skills_have_valid_frontmatter(self):
-        for skill_name in self.NEW_SKILLS + ["recipe-reviewer"]:
+        assert self.SKILLS_DIR is not None
+        for skill_name in self.NEW_SKILLS:
             skill_md = self.SKILLS_DIR / skill_name / "SKILL.md"
             self.assertTrue(skill_md.exists(), f"Missing SKILL.md for {skill_name}")
             text = skill_md.read_text(encoding="utf-8")
@@ -423,25 +429,15 @@ class TestSkillPackageIntegrity(unittest.TestCase):
         for token in ["Gate 1", "Gate 2", "Gate 3", "brief.md", "research-import", "published", "tested"]:
             self.assertIn(token, text, f"Missing '{token}' in recipe-pipeline/SKILL.md")
 
-    def test_visuals_shim_and_all_five_script_entrypoints(self):
-        canonical_vis_path = self.SKILLS_DIR / "recipe-visuals" / "scripts" / "generate_recipe_visuals.py"
-        shim_vis_path = self.SKILLS_DIR / "recipe-reviewer" / "scripts" / "generate_recipe_visuals.py"
-        self.assertTrue(canonical_vis_path.exists())
-        self.assertTrue(shim_vis_path.exists())
-
-        canonical_vis = _load_module("canonical_visuals", canonical_vis_path)
-        shim_vis = _load_module("shim_visuals", shim_vis_path)
-        self.assertIs(shim_vis.build_prompts, canonical_vis.build_prompts)
-        self.assertIs(shim_vis.call_nano_banana, canonical_vis.call_nano_banana)
-
+    def test_canonical_script_entrypoints_help(self):
+        assert self.SKILLS_DIR is not None
         scripts = [
             self.SKILLS_DIR / "recipe-review-panel" / "scripts" / "audit_recipes.py",
-            self.SKILLS_DIR / "recipe-reviewer" / "scripts" / "audit_recipes.py",
             self.SKILLS_DIR / "recipe-review-panel" / "scripts" / "review_report.py",
-            canonical_vis_path,
-            shim_vis_path,
+            self.SKILLS_DIR / "recipe-visuals" / "scripts" / "generate_recipe_visuals.py",
         ]
         for script_path in scripts:
+            self.assertTrue(script_path.exists(), f"Missing script: {script_path}")
             res = subprocess.run(
                 [sys.executable, str(script_path), "--help"],
                 capture_output=True,

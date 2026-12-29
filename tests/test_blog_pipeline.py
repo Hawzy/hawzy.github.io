@@ -4,15 +4,22 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from _skills_paths import resolve_skills_root
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SKILLS_ROOT = REPO_ROOT / ".agents" / "skills"
-AUDIT_SCRIPT_PATH = SKILLS_ROOT / "blog-author" / "scripts" / "audit_posts.py"
+
+
+def _skills_root() -> Path:
+    root = resolve_skills_root()
+    assert root is not None
+    return root
 
 
 def load_audit_posts():
-    if not AUDIT_SCRIPT_PATH.exists():
-        raise FileNotFoundError(f"Missing blog auditor script: {AUDIT_SCRIPT_PATH}")
-    spec = importlib.util.spec_from_file_location("audit_posts", AUDIT_SCRIPT_PATH)
+    audit_script_path = _skills_root() / "blog-author" / "scripts" / "audit_posts.py"
+    if not audit_script_path.exists():
+        raise FileNotFoundError(f"Missing blog auditor script: {audit_script_path}")
+    spec = importlib.util.spec_from_file_location("audit_posts", audit_script_path)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(module)
@@ -21,21 +28,22 @@ def load_audit_posts():
 
 class TestBlogPipeline(unittest.TestCase):
     def test_blog_skills_frontmatter_and_voice_handoff_exist(self):
+        skills_root = _skills_root()
         for skill_name in ("blog-voice", "blog-research", "blog-author"):
-            skill_md = SKILLS_ROOT / skill_name / "SKILL.md"
+            skill_md = skills_root / skill_name / "SKILL.md"
             self.assertTrue(skill_md.exists(), f"Missing {skill_md}")
             text = skill_md.read_text(encoding="utf-8")
             self.assertTrue(text.startswith("---\n"), f"{skill_md} missing YAML frontmatter")
             self.assertIn(f"name: {skill_name}", text)
             self.assertIn("description:", text)
 
-        voice_profile = SKILLS_ROOT / "blog-voice" / "voice-profile.md"
+        voice_profile = skills_root / "blog-voice" / "voice-profile.md"
         self.assertTrue(voice_profile.exists(), "Missing voice-profile.md")
         vp_text = voice_profile.read_text(encoding="utf-8")
         self.assertIn("## Banned Phrases", vp_text)
         self.assertIn("- delve", vp_text)
 
-        handoff = SKILLS_ROOT / "blog-voice" / "prompts" / "gemini-personal-intelligence-handoff.md"
+        handoff = skills_root / "blog-voice" / "prompts" / "gemini-personal-intelligence-handoff.md"
         self.assertTrue(handoff.exists(), "Missing gemini-personal-intelligence-handoff.md")
         handoff_text = handoff.read_text(encoding="utf-8")
         self.assertIn("@Gmail", handoff_text)
@@ -213,7 +221,7 @@ class TestBlogPipeline(unittest.TestCase):
     def test_public_blog_seo_handle_og_card_and_voice_privacy(self):
         import struct
 
-        voice_profile = SKILLS_ROOT / "blog-voice" / "voice-profile.md"
+        voice_profile = _skills_root() / "blog-voice" / "voice-profile.md"
         vp_text = voice_profile.read_text(encoding="utf-8")
         self.assertNotIn("@gmail.com", vp_text.lower())
         self.assertNotIn("jessie", vp_text.lower())
