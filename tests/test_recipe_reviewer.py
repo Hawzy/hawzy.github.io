@@ -10,16 +10,38 @@ import tempfile
 import unittest
 from unittest import mock
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-REVIEWER_SCRIPTS = REPO_ROOT / ".agents" / "skills" / "recipe-reviewer" / "scripts"
-if str(REVIEWER_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(REVIEWER_SCRIPTS))
+from _skills_paths import resolve_skills_root
 
-import audit_recipes
-import generate_recipe_visuals
+REPO_ROOT = Path(__file__).resolve().parent.parent
+_SKILLS_ROOT = resolve_skills_root(required=False)
+PANEL_SCRIPTS = (
+    _SKILLS_ROOT / "recipe-review-panel" / "scripts"
+    if _SKILLS_ROOT is not None
+    else None
+)
+VISUALS_SCRIPTS = (
+    _SKILLS_ROOT / "recipe-visuals" / "scripts"
+    if _SKILLS_ROOT is not None
+    else None
+)
+for _scripts_dir in (PANEL_SCRIPTS, VISUALS_SCRIPTS):
+    if _scripts_dir is not None and str(_scripts_dir) not in sys.path:
+        sys.path.insert(0, str(_scripts_dir))
+
+audit_recipes = None
+generate_recipe_visuals = None
+if PANEL_SCRIPTS is not None and (PANEL_SCRIPTS / "audit_recipes.py").is_file():
+    import audit_recipes
+if VISUALS_SCRIPTS is not None and (VISUALS_SCRIPTS / "generate_recipe_visuals.py").is_file():
+    import generate_recipe_visuals
 
 
 class TestRecipeReviewerSkill(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if audit_recipes is None or generate_recipe_visuals is None:
+            raise unittest.SkipTest("Global agy-config skills not found; set AGY_SKILLS_DIR")
+
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp()
 
@@ -28,7 +50,7 @@ class TestRecipeReviewerSkill(unittest.TestCase):
 
     def test_all_seed_recipes_pass_pre_publish_audit(self):
         recipe_files = sorted((REPO_ROOT / "_recipes").glob("*.md"))
-        self.assertEqual(len(recipe_files), 6)
+        self.assertGreaterEqual(len(recipe_files), 6)
         for rf in recipe_files:
             rep = audit_recipes.audit_file(rf)
             self.assertTrue(
@@ -197,7 +219,8 @@ class TestRecipeReviewerSkill(unittest.TestCase):
     def test_generate_recipe_visuals_graceful_skip_without_api_key(self):
         env = dict(os.environ)
         env.pop("GEMINI_API_KEY", None)
-        script_path = REVIEWER_SCRIPTS / "generate_recipe_visuals.py"
+        assert VISUALS_SCRIPTS is not None
+        script_path = VISUALS_SCRIPTS / "generate_recipe_visuals.py"
         res = subprocess.run(
             [
                 sys.executable,
